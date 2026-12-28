@@ -86,7 +86,12 @@
     launcher.setAttribute("aria-label", "Open Customer Assistant");
     launcher.innerHTML = `
       <img class="chat-launcher-art" src="assets/chatbot_outline.png" alt="" width="112" height="112">
-      <img class="chat-launcher-logo" src="assets/logo.png" alt="Shahi Meva" width="57" height="57">
+      <div class="chat-launcher-text">
+        <span class="chat-launcher-line chat-launcher-line-hi">सवाल</span>
+        <span class="chat-launcher-line chat-launcher-line-hi">पूछें...</span>
+        <span class="chat-launcher-line chat-launcher-line-en">ASK A</span>
+        <span class="chat-launcher-line chat-launcher-line-en">QUESTION</span>
+      </div>
     `;
     document.body.appendChild(launcher);
 
