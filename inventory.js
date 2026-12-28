@@ -873,6 +873,15 @@ function renderInventory(products) {
     });
     filterProducts();
     updateSummary();
+    // On mobile, close the chatbot panel when the cart resets so the
+    // sticky launcher can return (desktop chatbot behaviour is untouched).
+    if (
+      typeof window !== "undefined" &&
+      window.closeChatbot &&
+      window.matchMedia("(max-width: 760px)").matches
+    ) {
+      window.closeChatbot();
+    }
   }
 
   document.querySelectorAll("[data-recalculate]").forEach((button) => {

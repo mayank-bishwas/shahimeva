@@ -1174,4 +1174,5 @@
 
   // Expose togglePanel globally so external buttons can open the chatbot
   window.openChatbot = togglePanel;
+  window.closeChatbot = hidePanel;
 })();

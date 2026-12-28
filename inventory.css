@@ -2471,3 +2471,9 @@ body.inventory-lightbox-open {
 .inventory-state button:hover {
   background: #e4e9dc;
 }
+
+@media (max-width: 760px) {
+  body.inventory-has-selection .chat-launcher {
+    display: none !important;
+  }
+}
