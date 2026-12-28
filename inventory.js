@@ -155,7 +155,6 @@ function renderInventory(products) {
   const categoryFilter = document.querySelector("#category-filter");
   const availabilityFilter = document.querySelector("#availability-filter");
   const quoteTab = document.querySelector("#whatsapp-cta-btn");
-  const inventoryWhatsApp = document.querySelector("#inventory-whatsapp");
   const resetButton = document.querySelector("#btn-recalculate");
   const noResults = document.querySelector("#no-results");
   const printSummary = document.querySelector("#print-quotation-summary");
@@ -177,7 +176,7 @@ function renderInventory(products) {
 
   if (
     !Array.isArray(products) || !tableBody || !mobileProducts || !searchInput || !categoryFilter ||
-    !availabilityFilter || !quoteTab || !inventoryWhatsApp || !resetButton || !noResults ||
+    !availabilityFilter || !quoteTab || !resetButton || !noResults ||
     !printSummary || !screenshotToast || !(lightbox instanceof HTMLDialogElement) || !lightboxImage ||
     !lightboxCaption || !previousImageButton || !nextImageButton
   ) {
@@ -739,7 +738,6 @@ function renderInventory(products) {
     const quotationMessage = buildQuotationMessage(summary);
     const enquiryUrl = hasSelection ? whatsappUrl(quotationMessage) : generalEnquiryUrl;
     quoteTab.href = enquiryUrl;
-    inventoryWhatsApp.href = enquiryUrl;
     quoteTab.classList.toggle("is-visible", hasSelection);
     quoteTab.setAttribute("aria-hidden", String(!hasSelection));
     quoteTab.tabIndex = hasSelection ? 0 : -1;
@@ -854,7 +852,7 @@ function renderInventory(products) {
     priceHeader.addEventListener("click", () => handleSort("price"));
   }
 
-  resetButton.addEventListener("click", () => {
+  function resetInventory() {
     rows.forEach(({ product, inputs }) => {
       rowStates.set(product.sku, {
         quantity: null,
@@ -875,7 +873,20 @@ function renderInventory(products) {
     });
     filterProducts();
     updateSummary();
+  }
+
+  document.querySelectorAll("[data-recalculate]").forEach((button) => {
+    button.addEventListener("click", resetInventory);
   });
+
+  const chatbotButton = document.querySelector("#btn-chatbot");
+  if (chatbotButton) {
+    chatbotButton.addEventListener("click", () => {
+      if (typeof window.openChatbot === "function") {
+        window.openChatbot();
+      }
+    });
+  }
 
   function updateGalleryImage() {
     const src = activeGallery[activeGalleryIndex];
@@ -1144,12 +1155,6 @@ function renderInventory(products) {
           });
           const clonedNoResults = clonedDocument.querySelector("#no-results");
           if (clonedNoResults) clonedNoResults.hidden = true;
-
-          const clonedInventoryWhatsApp = clonedDocument.querySelector("#inventory-whatsapp");
-          const clonedInventoryWhatsAppLabel = clonedInventoryWhatsApp?.querySelector("span");
-          if (clonedInventoryWhatsAppLabel) {
-            clonedInventoryWhatsAppLabel.replaceChildren("87573 46644");
-          }
 
           const clonedQuoteTab = clonedDocument.querySelector("#whatsapp-cta-btn");
           if (clonedQuoteTab) {
