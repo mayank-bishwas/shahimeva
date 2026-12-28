@@ -283,6 +283,24 @@
   object-fit: cover;
 }
 
+.inventory-image-button {
+  position: relative;
+}
+
+.inventory-featured-name-star {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25em;
+  vertical-align: middle;
+  color: #e8b824;
+  pointer-events: none;
+}
+.inventory-featured-name-star svg {
+  fill: #e8b824;
+  stroke: none;
+}
+
 .inventory-product-name {
   display: block;
   color: #1d3024;

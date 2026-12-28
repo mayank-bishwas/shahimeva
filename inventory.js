@@ -33,6 +33,7 @@ function mapApiProduct(apiProduct) {
       : "",
     images: Array.isArray(apiProduct.imageUrls) ? apiProduct.imageUrls : [],
     inStock: apiProduct.inStock === true,
+    featured: apiProduct.featured === true,
   };
 }
 
@@ -195,6 +196,17 @@ function renderInventory(products) {
     "नमस्ते शाही मेवा,\n\nमुझे आपके उत्पादों के बारे में जानकारी चाहिए।\n\nधन्यवाद।",
   );
 
+  function applyProductName(nameEl, product) {
+    nameEl.textContent = product.name;
+    if (product.featured === true) {
+      const star = document.createElement("span");
+      star.className = "inventory-featured-name-star";
+      star.setAttribute("aria-label", "Featured product");
+      star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9L12 2.6z"/></svg>';
+      nameEl.prepend(star);
+    }
+  }
+
   function makeCell(className, text) {
     const cell = document.createElement("td");
     if (className) cell.className = className;
@@ -314,7 +326,7 @@ function renderInventory(products) {
     const productCell = makeCell("inventory-product-cell");
     const name = document.createElement("span");
     name.className = "inventory-product-name";
-    name.textContent = product.name;
+    applyProductName(name, product);
     productCell.append(name);
 
     const description = document.createElement("span");
@@ -389,7 +401,7 @@ function renderInventory(products) {
     skuBadge.textContent = product.sku;
     const cardName = document.createElement("span");
     cardName.className = "inventory-product-name";
-    cardName.textContent = product.name;
+    applyProductName(cardName, product);
     cardTitle.append(skuBadge, cardName);
 
     const descriptionWrap = document.createElement("div");
