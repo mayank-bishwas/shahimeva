@@ -1904,6 +1904,10 @@ body.inventory-lightbox-open {
 }
 
 @media (min-width: 761px) {
+  .inventory-heading {
+    border-bottom: 0;
+  }
+
   .inventory-actions {
     width: min(100%, 27.5rem);
   }
@@ -1934,6 +1938,19 @@ body.inventory-lightbox-open {
     background: #b18d55;
     box-shadow: 0 14px 28px -12px rgba(24, 44, 35, 0.6);
     transform: translate(-50%, -2px);
+  }
+
+  .inventory-controls {
+    position: sticky;
+    top: 5rem;
+    z-index: 30;
+    margin: 0 0 1rem;
+    border: 0;
+  }
+
+  .inventory-table thead,
+  .inventory-table th {
+    top: calc(5rem + 3.75rem);
   }
 }
 
