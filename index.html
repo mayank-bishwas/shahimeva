@@ -607,16 +607,19 @@
         <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.007c.106.005.249-.04.39.299.144.347.491 1.2.534 1.288.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.353.101.173.449.74 1.011 1.241.724.644 1.334.843 1.523.93.188.086.299.072.41-.057.111-.13.477-.557.604-.748.127-.191.253-.16.425-.096.173.064 1.097.517 1.285.61.188.094.314.139.36.218.046.079.046.46-.098.865zM12 2C6.477 2 2 6.477 2 12c0 1.891.526 3.662 1.441 5.176L2 22l4.981-1.396C8.423 21.464 10.153 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"></path>
       </svg>
     </a>
-    <a aria-label="YouTube" class="w-10 h-10 flex items-center justify-center text-warmcream hover:text-red-400 transition-all transform hover:-translate-y-0.5" href="#" target="_blank">
-      <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path>
+    <button type="button" data-footer-qr-trigger aria-label="Show website QR code" class="footer-qr-trigger w-10 h-10 flex items-center justify-center text-warmcream hover:text-mutedgold transition-all transform hover:-translate-y-0.5">
+      <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9-2h3v3h-3v-3zm5 0h2v3h-2v-3zm-5 5h2v2h-2v-2zm4 0h3v2h-3v-2zm-4-3h2v2h-2v-2zm-1-2h2v2h-2v-2z"></path>
       </svg>
-    </a>
+    </button>
     </div>
   </div>
 </div>
 </footer>
 <script src="script.js"></script>
+<script src="footer-qr-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="footer-qr.js"></script>
 <link rel="stylesheet" href="chat-widget.css">
 <script src="chat-widget.js"></script>
 
