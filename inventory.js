@@ -33,6 +33,7 @@ function mapApiProduct(apiProduct) {
       : "",
     images: Array.isArray(apiProduct.imageUrls) ? apiProduct.imageUrls : [],
     inStock: apiProduct.inStock === true,
+    featured: apiProduct.featured === true,
   };
 }
 
@@ -154,7 +155,6 @@ function renderInventory(products) {
   const categoryFilter = document.querySelector("#category-filter");
   const availabilityFilter = document.querySelector("#availability-filter");
   const quoteTab = document.querySelector("#whatsapp-cta-btn");
-  const inventoryWhatsApp = document.querySelector("#inventory-whatsapp");
   const resetButton = document.querySelector("#btn-recalculate");
   const noResults = document.querySelector("#no-results");
   const printSummary = document.querySelector("#print-quotation-summary");
@@ -164,6 +164,7 @@ function renderInventory(products) {
   const previousImageButton = document.querySelector(".lightbox-previous");
   const nextImageButton = document.querySelector(".lightbox-next");
   const rowStates = new Map();
+  const requestStates = new Map();
   const rows = [];
   const screenshotToast = document.querySelector("#screenshot-toast");
   let activeGallery = [];
@@ -176,7 +177,7 @@ function renderInventory(products) {
 
   if (
     !Array.isArray(products) || !tableBody || !mobileProducts || !searchInput || !categoryFilter ||
-    !availabilityFilter || !quoteTab || !inventoryWhatsApp || !resetButton || !noResults ||
+    !availabilityFilter || !quoteTab || !resetButton || !noResults ||
     !printSummary || !screenshotToast || !(lightbox instanceof HTMLDialogElement) || !lightboxImage ||
     !lightboxCaption || !previousImageButton || !nextImageButton
   ) {
@@ -194,6 +195,17 @@ function renderInventory(products) {
   const generalEnquiryUrl = whatsappUrl(
     "नमस्ते शाही मेवा,\n\nमुझे आपके उत्पादों के बारे में जानकारी चाहिए।\n\nधन्यवाद।",
   );
+
+  function applyProductName(nameEl, product) {
+    nameEl.textContent = product.name;
+    if (product.featured === true) {
+      const star = document.createElement("span");
+      star.className = "inventory-featured-name-star";
+      star.setAttribute("aria-label", "Featured product");
+      star.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4L2.6 9.4l6.5-.9L12 2.6z"/></svg>';
+      nameEl.prepend(star);
+    }
+  }
 
   function makeCell(className, text) {
     const cell = document.createElement("td");
@@ -227,6 +239,41 @@ function renderInventory(products) {
   }
 
   function makeQuantityControl(product) {
+    if (!product.inStock) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "inventory-request-control";
+
+      const requestButton = document.createElement("button");
+      requestButton.type = "button";
+      requestButton.className = "inventory-request-button";
+      requestButton.dataset.requestSku = product.sku;
+      requestButton.setAttribute(
+        "aria-label",
+        `${product.name} का अनुरोध करें`,
+      );
+      requestButton.title = "इस उत्पाद का अनुरोध करें";
+
+      const requestIcon = document.createElement("span");
+      requestIcon.className = "inventory-request-icon";
+      requestIcon.setAttribute("aria-hidden", "true");
+      requestIcon.textContent = "+";
+
+      const requestLabel = document.createElement("span");
+      requestLabel.className = "inventory-request-label";
+      requestLabel.textContent = "अनुरोध";
+
+      requestButton.append(requestIcon, requestLabel);
+      requestButton.setAttribute("aria-pressed", "false");
+      wrapper.append(requestButton);
+
+      const requestCount = document.createElement("span");
+      requestCount.className = "inventory-request-count";
+      requestCount.hidden = true;
+      wrapper.append(requestCount);
+
+      return { control: wrapper, input: null, requestCount };
+    }
+
     const control = document.createElement("div");
     control.className = "quantity-control";
 
@@ -256,7 +303,7 @@ function renderInventory(products) {
     increment.disabled = !product.inStock;
 
     control.append(decrement, input, increment);
-    return { control, input };
+    return { control, input, requestCount: null };
   }
 
   function makePriceCell(product, className = "") {
@@ -295,6 +342,7 @@ function renderInventory(products) {
     ].join(" ").toLocaleLowerCase("hi-IN");
 
     rowStates.set(product.sku, { quantity: null, selected: false });
+    requestStates.set(product.sku, { requested: false });
     row.append(makeCell("inventory-sku", product.sku));
 
     const imageCell = makeCell("inventory-image-cell");
@@ -314,7 +362,7 @@ function renderInventory(products) {
     const productCell = makeCell("inventory-product-cell");
     const name = document.createElement("span");
     name.className = "inventory-product-name";
-    name.textContent = product.name;
+    applyProductName(name, product);
     productCell.append(name);
 
     const description = document.createElement("span");
@@ -337,7 +385,7 @@ function renderInventory(products) {
     row.append(packCell);
 
     const quantityCell = makeCell("inventory-quantity");
-    const { control: quantityControl, input } = makeQuantityControl(product);
+    const { control: quantityControl, input, requestCount } = makeQuantityControl(product);
 
     const printQuantity = document.createElement("span");
     printQuantity.className = "print-quantity";
@@ -389,7 +437,7 @@ function renderInventory(products) {
     skuBadge.textContent = product.sku;
     const cardName = document.createElement("span");
     cardName.className = "inventory-product-name";
-    cardName.textContent = product.name;
+    applyProductName(cardName, product);
     cardTitle.append(skuBadge, cardName);
 
     const descriptionWrap = document.createElement("div");
@@ -422,7 +470,11 @@ function renderInventory(products) {
     cardPack.textContent = product.pack;
     const cardQuantity = document.createElement("div");
     cardQuantity.className = "inventory-mobile-quantity";
-    const { control: cardQuantityControl, input: cardInput } = makeQuantityControl(product);
+    const {
+      control: cardQuantityControl,
+      input: cardInput,
+      requestCount: cardRequestCount,
+    } = makeQuantityControl(product);
     cardQuantity.append(cardQuantityControl);
     const cardBulkMessage = makeBulkMessage(product, cardQuantity);
     const cardPrice = makePriceCell(product, "inventory-mobile-price");
@@ -458,6 +510,7 @@ function renderInventory(products) {
       perPackLabels: [tablePriceCell.querySelector(".inventory-unit-price"), cardPrice.perPack],
       priceCells: [tablePriceCell, cardPrice.priceCell],
       quantityControls: [quantityControl, cardQuantityControl],
+      requestCounts: [requestCount, cardRequestCount],
       galleryImages,
     });
   }
@@ -614,6 +667,62 @@ function renderInventory(products) {
     printSummary.append(total);
   }
 
+  function toggleRequest(sku) {
+    const rowEntry = rows.find((entry) => entry.product.sku === sku);
+    if (!rowEntry || rowEntry.product.inStock) return false;
+
+    const state = requestStates.get(sku);
+    requestStates.set(sku, { requested: !(state?.requested === true) });
+    updateSummary();
+    return true;
+  }
+
+  function getRequestCount(sku) {
+    const state = requestStates.get(sku);
+    return state?.requested === true ? 1 : 0;
+  }
+
+  function getRequestedProducts() {
+    return rows
+      .filter(({ product }) => {
+        const state = requestStates.get(product.sku);
+        return (
+          !product.inStock &&
+          state?.requested === true
+        );
+      })
+      .map(({ product }) => ({
+        sku: product.sku,
+        name: product.name,
+      }));
+  }
+
+  function clearRequestState() {
+    requestStates.forEach((_state, sku) => {
+      requestStates.set(sku, { requested: false });
+    });
+  }
+
+  window.InventoryRequestState = Object.freeze({
+    add(sku) {
+      return toggleRequest(sku);
+    },
+    toggle(sku) {
+      return toggleRequest(sku);
+    },
+    getCount(sku) {
+      return getRequestCount(sku);
+    },
+    getRequestedProducts,
+    getSummary() {
+      return getSelectionSummary();
+    },
+    clear() {
+      clearRequestState();
+      updateSummary();
+    },
+  });
+
   function getSelectionSummary(states = rowStates) {
     let weight = 0;
     let amount = 0;
@@ -636,35 +745,90 @@ function renderInventory(products) {
       selectedProducts.push({ product, quantity: state.quantity, lineTotal });
     });
 
-    return {
+    const regular = {
       weight,
       amount,
       selectedQuantity,
       selectedProducts,
       hasSelection: selectedProducts.length > 0,
     };
+    const requestedProducts = getRequestedProducts();
+    const requestCount = requestedProducts.length;
+
+    return {
+      regular,
+      ...regular,
+      requestCount,
+      requestedProducts,
+    };
   }
 
-  function buildQuotationMessage({ selectedProducts, amount, weight }) {
-    return [
-      "नमस्ते शाही मेवा,",
-      "",
-      "मुझे आपसे निम्नलिखित सामान के लिए कीमत और उपलब्धता की पुष्टि करनी है:",
-      "",
-      ...selectedProducts.map(({ product, quantity, lineTotal }) =>
-        `• [${product.sku}] ${product.name}: ${product.pack} · मात्रा ${quantity} · इकाई दर ${formatMoney(product.price)} = ${formatMoney(lineTotal)}`,
-      ),
-      "",
-      `*कुल अनुमानित राशि: ${formatMoney(amount)}*`,
-      `_कुल वजन: ${formatWeight(weight)}_`,
-      "",
-      "धन्यवाद।",
-    ].join("\n");
+  function buildQuotationMessage({
+    selectedProducts,
+    amount,
+    weight,
+    requestedProducts = [],
+  }) {
+    const regularLines = selectedProducts.map(({ product, quantity, lineTotal }) =>
+      `• [${product.sku}] ${product.name}: ${product.pack} · मात्रा ${quantity} · इकाई दर ${formatMoney(product.price)} = ${formatMoney(lineTotal)}`,
+    );
+    const requestLines = requestedProducts.map(({ sku, name }) =>
+      `• [${sku}] ${name}`,
+    );
+
+    let lines;
+    if (selectedProducts.length > 0 && requestedProducts.length > 0) {
+      lines = [
+        "नमस्ते शाही मेवा,",
+        "",
+        "मुझे आपसे निम्नलिखित सामान के लिए कीमत और उपलब्धता की पुष्टि करनी है:",
+        ...regularLines,
+        "",
+        `*कुल अनुमानित राशि: ${formatMoney(amount)}*`,
+        `_कुल वजन: ${formatWeight(weight)}_`,
+        "",
+        "और निम्नलिखित सामान के लिए अनुरोध है:",
+        ...requestLines,
+        "",
+        "धन्यवाद।",
+      ];
+    } else if (requestedProducts.length > 0) {
+      lines = [
+        "नमस्ते शाही मेवा,",
+        "",
+        "मुझे निम्नलिखित सामान के लिए अनुरोध करना है:",
+        ...requestLines,
+        "",
+        "धन्यवाद।",
+      ];
+    } else {
+      lines = [
+        "नमस्ते शाही मेवा,",
+        "",
+        "मुझे आपसे निम्नलिखित सामान के लिए कीमत और उपलब्धता की पुष्टि करनी है:",
+        "",
+        ...regularLines,
+        "",
+        `*कुल अनुमानित राशि: ${formatMoney(amount)}*`,
+        `_कुल वजन: ${formatWeight(weight)}_`,
+        "",
+        "धन्यवाद।",
+      ];
+    }
+
+    return lines.join("\n");
   }
 
   function updateSummary() {
     const summary = getSelectionSummary();
-    const { weight, amount, selectedQuantity, selectedProducts, hasSelection } = summary;
+    const {
+      weight,
+      amount,
+      selectedQuantity,
+      selectedProducts,
+      hasSelection,
+      requestCount,
+    } = summary;
 
     rows.forEach(({
       element,
@@ -679,6 +843,7 @@ function renderInventory(products) {
       perPackLabels,
       priceCells,
       quantityControls,
+      requestCounts,
     }) => {
       const state = rowStates.get(product.sku);
       const selected =
@@ -689,17 +854,54 @@ function renderInventory(products) {
       element.classList.toggle("is-selected", selected);
       card.classList.toggle("is-selected", selected);
       inputs.forEach((input) => {
+        if (!input) return;
         input.value = quantity === null ? "" : String(quantity);
         input.classList.toggle("is-selected", selected);
       });
       printQuantity.textContent = selected ? String(quantity) : "";
       quantityControls.forEach((control) => {
+        if (!product.inStock) return;
         control.querySelectorAll("button").forEach((button) => {
           button.disabled =
             !product.inStock ||
             (!selected && button.dataset.quantityAction === "decrement");
         });
       });
+      const requested = window.InventoryRequestState.getCount(product.sku) === 1;
+      requestCounts.forEach((countElement) => {
+        if (!countElement) return;
+        countElement.hidden = true;
+        countElement.textContent = "";
+      });
+      if (!product.inStock) {
+        quantityControls.forEach((control) => {
+          const button = control.querySelector(".inventory-request-button");
+          if (!button) return;
+          const icon = button.querySelector(".inventory-request-icon");
+          const label = button.querySelector(".inventory-request-label");
+          button.classList.toggle("is-requested", requested);
+          button.setAttribute("aria-pressed", String(requested));
+          button.setAttribute(
+            "aria-label",
+            requested
+              ? `${product.name} का अनुरोध हटाएँ`
+              : `${product.name} का अनुरोध करें`,
+          );
+          if (icon) {
+            if (requested) {
+              icon.innerHTML =
+                '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+                '<circle cx="9.5" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2" />' +
+                '<path d="M6.5 12.5l4 4 9.5-10.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />' +
+                "</svg>";
+            } else {
+              icon.textContent = "+";
+              icon.removeAttribute("aria-label");
+            }
+          }
+          if (label) label.textContent = requested ? "अनुरोधित" : "अनुरोध";
+        });
+      }
       priceCells.forEach((priceCell) => priceCell.classList.toggle("has-selection", selected));
       lineTotals.forEach((total) => {
         total.textContent = formatMoney(lineTotal);
@@ -719,19 +921,46 @@ function renderInventory(products) {
     });
 
     const formattedWeight = formatWeight(weight);
-    document.querySelector("#total-weight").textContent = formattedWeight;
-    document.querySelector("#total-quantity").textContent = String(selectedQuantity);
-    document.querySelector("#total-item-label").textContent = selectedQuantity === 1 ? "item" : "items";
-    document.querySelector("#total-amount").textContent = formatMoney(amount);
+    const totalAmountElement = document.querySelector("#total-amount");
+    const totalQuantityElement = document.querySelector("#total-quantity");
+    const totalItemLabelElement = document.querySelector("#total-item-label");
+    const totalWeightElement = document.querySelector("#total-weight");
+    const purchaseSummaryElement = totalQuantityElement?.closest("span");
+    const requestOnlyElement = document.querySelector("#quote-tab-request-only");
+    const requestCountElement = document.querySelector("#quote-tab-request-count");
+
+    if (totalWeightElement) totalWeightElement.textContent = formattedWeight;
+    if (totalQuantityElement) totalQuantityElement.textContent = String(selectedQuantity);
+    if (totalItemLabelElement) {
+      totalItemLabelElement.textContent = selectedQuantity === 1 ? "item" : "items";
+    }
+    if (totalAmountElement) totalAmountElement.textContent = formatMoney(amount);
+    if (purchaseSummaryElement) {
+      purchaseSummaryElement.hidden = !hasSelection;
+    }
+    if (totalAmountElement) {
+      totalAmountElement.hidden = !hasSelection;
+    }
+    if (requestCountElement) {
+      requestCountElement.hidden = requestCount === 0 || !hasSelection;
+      requestCountElement.textContent =
+        requestCount > 0 ? `(+${requestCount})` : "";
+    }
+    if (requestOnlyElement) {
+      const requestOnly = requestCount > 0 && !hasSelection;
+      requestOnlyElement.hidden = !requestOnly;
+      requestOnlyElement.textContent =
+        requestCount > 0 ? `${requestCount} उत्पाद अनुरोधित` : "";
+    }
 
     const quotationMessage = buildQuotationMessage(summary);
-    const enquiryUrl = hasSelection ? whatsappUrl(quotationMessage) : generalEnquiryUrl;
+    const hasCart = hasSelection || requestCount > 0;
+    const enquiryUrl = hasCart ? whatsappUrl(quotationMessage) : generalEnquiryUrl;
     quoteTab.href = enquiryUrl;
-    inventoryWhatsApp.href = enquiryUrl;
-    quoteTab.classList.toggle("is-visible", hasSelection);
-    quoteTab.setAttribute("aria-hidden", String(!hasSelection));
-    quoteTab.tabIndex = hasSelection ? 0 : -1;
-    document.body.classList.toggle("inventory-has-selection", hasSelection);
+    quoteTab.classList.toggle("is-visible", hasCart);
+    quoteTab.setAttribute("aria-hidden", String(!hasCart));
+    quoteTab.tabIndex = hasCart ? 0 : -1;
+    document.body.classList.toggle("inventory-has-selection", hasCart);
     renderPrintSummary(selectedProducts, amount, weight);
   }
 
@@ -747,6 +976,16 @@ function renderInventory(products) {
 
   [tableBody, mobileProducts].forEach((container) => {
     container.addEventListener("click", (event) => {
+      const requestButton = event.target.closest("button[data-request-sku]");
+      if (requestButton) {
+        if (
+          typeof window.InventoryRequestState?.add === "function"
+        ) {
+          window.InventoryRequestState.add(requestButton.dataset.requestSku);
+        }
+        return;
+      }
+
       const descriptionToggle = event.target.closest(".inventory-description-toggle");
       if (descriptionToggle) {
         const card = descriptionToggle.closest(".inventory-mobile-card");
@@ -842,7 +1081,7 @@ function renderInventory(products) {
     priceHeader.addEventListener("click", () => handleSort("price"));
   }
 
-  resetButton.addEventListener("click", () => {
+  function resetInventory() {
     rows.forEach(({ product, inputs }) => {
       rowStates.set(product.sku, {
         quantity: null,
@@ -850,9 +1089,11 @@ function renderInventory(products) {
         overLimit: false,
       });
       inputs.forEach((input) => {
+        if (!input) return;
         input.value = "";
       });
     });
+    clearRequestState();
     searchInput.value = "";
     [categoryFilter, availabilityFilter].forEach((filter) => {
       filter.querySelectorAll('input[type="checkbox"]').forEach((input) => {
@@ -863,7 +1104,29 @@ function renderInventory(products) {
     });
     filterProducts();
     updateSummary();
+    // On mobile, close the chatbot panel when the cart resets so the
+    // sticky launcher can return (desktop chatbot behaviour is untouched).
+    if (
+      typeof window !== "undefined" &&
+      window.closeChatbot &&
+      window.matchMedia("(max-width: 760px)").matches
+    ) {
+      window.closeChatbot();
+    }
+  }
+
+  document.querySelectorAll("[data-recalculate]").forEach((button) => {
+    button.addEventListener("click", resetInventory);
   });
+
+  const chatbotButton = document.querySelector("#btn-chatbot");
+  if (chatbotButton) {
+    chatbotButton.addEventListener("click", () => {
+      if (typeof window.openChatbot === "function") {
+        window.openChatbot();
+      }
+    });
+  }
 
   function updateGalleryImage() {
     const src = activeGallery[activeGalleryIndex];
@@ -1132,12 +1395,6 @@ function renderInventory(products) {
           });
           const clonedNoResults = clonedDocument.querySelector("#no-results");
           if (clonedNoResults) clonedNoResults.hidden = true;
-
-          const clonedInventoryWhatsApp = clonedDocument.querySelector("#inventory-whatsapp");
-          const clonedInventoryWhatsAppLabel = clonedInventoryWhatsApp?.querySelector("span");
-          if (clonedInventoryWhatsAppLabel) {
-            clonedInventoryWhatsAppLabel.replaceChildren("87573 46644");
-          }
 
           const clonedQuoteTab = clonedDocument.querySelector("#whatsapp-cta-btn");
           if (clonedQuoteTab) {
